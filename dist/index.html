@@ -95,8 +95,8 @@
       inset: 0;
       z-index: 60;
       background:
-        radial-gradient(circle at 50% 25%, rgba(255, 175, 68, 0.14), rgba(10, 6, 4, 0.80)),
-        url('./assets/standalone/teahouse_login_bg.webp') center/cover no-repeat;
+        linear-gradient(180deg, rgba(27, 11, 5, 0.12), rgba(15, 8, 5, 0.34) 55%, rgba(11, 5, 3, 0.76)),
+        url('assets/standalone/teahouse_login_bg.webp') center/cover no-repeat;
       display: none;
       align-items: center;
       justify-content: center;
@@ -106,66 +106,108 @@
     .teahouse-screen.active {
       display: flex;
     }
+    .teahouse-screen button {
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.35;
+    }
+    .teahouse-screen button:focus-visible {
+      outline: 2px solid #fff1bc;
+      outline-offset: 2px;
+    }
+    .teahouse-screen button:disabled { opacity: 0.65; cursor: wait; }
+    .teahouse-screen .gf-input { min-width: 0; border-radius: 10px; }
+    .teahouse-screen .gf-input::placeholder { color: #aa9985; }
+    @media (hover: hover) {
+      .teahouse-screen button:enabled:hover { filter: brightness(1.15); }
+    }
+    .teahouse-screen button:enabled:active { filter: brightness(0.85); }
 
     /* ---------------- LOGIN & REGISTER CARD ---------------- */
-    .auth-card {
-      width: min(490px, 96vw);
-      max-height: 94dvh;
-      overflow-y: auto;
-      background: linear-gradient(180deg, rgba(36, 21, 13, 0.95) 0%, rgba(18, 10, 7, 0.97) 100%);
-      border: 2px solid var(--gold-mid);
-      border-radius: 22px;
-      padding: 22px 26px 22px;
-      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.92), inset 0 0 0 1px rgba(255, 228, 164, 0.22);
+    #auth-screen { gap: clamp(24px, 6vw, 100px); align-items: safe center; }
+    .auth-practice {
+      width: min(500px, 48%);
+      text-align: center;
+      filter: drop-shadow(0 10px 16px rgba(23, 8, 2, 0.65));
+    }
+    .auth-cast {
       display: flex;
-      flex-direction: column;
-      align-items: center;
+      align-items: flex-end;
+      justify-content: center;
+      margin-bottom: -23%;
+      mask-image: linear-gradient(black 67%, transparent 98%);
+    }
+    /* Each character sheet has four 420 × 520 portraits. */
+    .auth-cast img { width: 34%; aspect-ratio: 420 / 520; object-fit: cover; object-position: left; }
+    .auth-cast img:nth-child(2) { width: 38%; margin-inline: -12%; position: relative; object-position: 66.6667%; }
+    .auth-emblem { position: relative; display: block; width: 100%; height: auto; }
+    #auth-offline-btn {
+      width: 76%;
+      min-height: 58px;
+      border: 1px solid #ffedb0;
+      border-radius: 999px;
+      background: linear-gradient(#ffeda9, #ffc359 55%, #ef9e2b);
+      box-shadow: inset 0 0 0 3px #e4a238, inset 0 0 0 4px #ffe399, 0 4px 0 #8c460f, 0 8px 20px #180904a6;
+      color: #482005;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-shadow: 0 1px #ffeab0;
+    }
+    .auth-practice p { margin-top: 16px; font-size: 14px; letter-spacing: 1px; color: #ffe6b7; text-shadow: 0 1px 4px #100602; }
+    .auth-card {
+      width: min(420px, 48%);
+      background: linear-gradient(160deg, rgba(61, 34, 19, 0.96), rgba(23, 13, 8, 0.97) 65%);
+      border: 1px solid var(--gold-mid);
+      border-radius: 20px;
+      padding: 28px 32px 16px;
+      box-shadow: 0 22px 60px #0c0404a6, inset 0 0 0 5px #28160c, inset 0 0 0 6px #c4995059;
       backdrop-filter: blur(10px);
     }
-    .auth-emblem {
-      width: min(290px, 76%);
-      height: auto;
-      margin-top: -8px;
-      margin-bottom: 4px;
-      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+    .auth-card h2, .rooms-header h3 {
+      font-family: "Songti SC", STSong, SimSun, serif;
+      font-size: 23px;
+      letter-spacing: 0.1em;
+      color: #ffe3a0;
     }
+    .auth-card h2 { display: flex; align-items: center; gap: 14px; }
+    .auth-card h2::before, .auth-card h2::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-mid));
+    }
+    .auth-card h2::after { transform: scaleX(-1); }
     .auth-subtitle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-size: 13px;
       color: var(--text-muted);
-      margin-bottom: 14px;
-      letter-spacing: 1px;
-      text-align: center;
     }
     .auth-tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      width: 100%;
-      background: rgba(12, 7, 4, 0.75);
-      border: 1px solid rgba(212, 166, 80, 0.35);
-      border-radius: 999px;
-      padding: 4px;
-      margin-bottom: 14px;
+      margin: 12px 0 18px;
+      box-shadow: inset 0 -1px rgba(212, 166, 80, 0.3);
     }
     .auth-tab {
-      padding: 8px 0;
-      border-radius: 999px;
+      min-height: 44px;
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 600;
-      cursor: pointer;
     }
     .auth-tab.active {
-      background: linear-gradient(180deg, #ffe08a 0%, #e59b2d 100%);
-      color: #421e03;
-      font-weight: 700;
+      color: var(--gold-bright);
+      background: linear-gradient(transparent, #f9bc431c);
+      box-shadow: inset 0 -2px var(--gold-mid);
     }
-    .auth-form {
-      width: 100%;
+    .auth-form, #register-extra-fields {
       display: flex;
       flex-direction: column;
-      gap: 11px;
+      gap: 14px;
     }
     .gf-field label {
       display: block;
@@ -212,59 +254,63 @@
     }
     .avatar-option img { width: 48px; height: 48px; border-radius: 50%; }
     .avatar-option span { font-size: 11px; color: var(--text-cream); }
-    .auth-error { min-height: 18px; font-size: 13px; color: #ff857a; text-align: center; }
-    .auth-actions { display: flex; flex-direction: column; gap: 10px; }
-    .gf-gold-cta {
-      width: 100%;
-      padding: 12px 20px;
-      border-radius: 999px;
-      border: 1px solid #fff2c6;
-      background: linear-gradient(180deg, #ffe28f 0%, #ea9d2c 100%);
-      color: #441f03;
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: 1px;
-      cursor: pointer;
-      box-shadow: 0 6px 22px rgba(234, 157, 44, 0.42);
-    }
-    .auth-secondary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .gf-sub-cta {
-      padding: 10px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(212, 166, 80, 0.48);
-      background: rgba(38, 22, 14, 0.9);
+    .auth-error { font-size: 13px; color: #ff9f94; text-align: center; overflow-wrap: anywhere; }
+    .auth-error:empty { display: none; }
+    .auth-secondary-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin: 6px 0; }
+    .auth-secondary-row button {
+      min-height: 46px;
+      border-radius: 10px;
+      border: 1px solid var(--gold-deep);
+      background: #352013;
       color: var(--gold-bright);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    #auth-submit-btn, #lobby-create-modal-btn {
+      background: linear-gradient(#1b7059, #0d4839);
+      border-color: #82b99a;
+      color: #fff3cf;
     }
 
     /* ---------------- MULTIPLAYER TEAHOUSE LOBBY ---------------- */
     .lobby-shell {
-      width: min(1320px, 98vw);
-      height: min(860px, 94dvh);
-      background: linear-gradient(180deg, rgba(28, 16, 11, 0.93) 0%, rgba(15, 9, 6, 0.96) 100%);
-      border: 2px solid var(--gold-mid);
-      border-radius: 22px;
-      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.92);
+      width: min(1240px, 100%);
+      height: min(680px, 92dvh);
+      background: linear-gradient(155deg, rgba(34, 18, 11, 0.96), rgba(21, 12, 8, 0.72));
+      border: 1px solid var(--gold-mid);
+      border-radius: 20px;
+      box-shadow: 0 22px 60px #0c0404a6;
       display: grid;
-      grid-template-rows: auto 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
       overflow: hidden;
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(5px);
     }
     .lobby-topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 20px;
+      padding: 16px 20px;
       background: linear-gradient(90deg, rgba(58, 33, 19, 0.92), rgba(26, 15, 10, 0.92));
       border-bottom: 1px solid rgba(212, 166, 80, 0.38);
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 12px;
     }
-    .lobby-topbar .gf-btn { padding: 7px 13px; font-size: 13.5px; }
-    .lobby-user-card { display: flex; align-items: center; gap: 10px; }
-    .lobby-user-card img { width: 48px; height: 48px; border-radius: 50%; cursor: pointer; }
+    .lobby-shell .gf-btn { min-height: 44px; border-radius: 10px; padding: 6px 14px; }
+    .lobby-nav, .lobby-play { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .lobby-nav { flex: none; }
+    .lobby-nav .gf-btn, .rooms-header .gf-btn {
+      padding-inline: 12px;
+      background: #ffdeb00a;
+      border-color: #dbad5a57;
+      color: #f6dca9;
+    }
+    .lobby-nav .gf-btn { width: 100%; }
+    .lobby-nav .gf-btn.danger { color: #ffb9a8; background: #63291f66; border-color: #dc785670; }
+    .lobby-nav .ach-badge-dot { right: 0; }
+    .lobby-user-card { display: flex; align-items: center; min-width: 0; gap: 12px; }
+    #lobby-avatar-wrap { flex-direction: column; background: transparent; border: 0; border-radius: 50%; }
+    #lobby-avatar-curse { position: static; transform: none; margin-bottom: -3px; padding-inline: 4px; }
+    .lobby-user-card img { width: 52px; height: 52px; border-radius: 50%; }
+    .lobby-user-meta { min-width: 0; overflow-wrap: anywhere; }
     .avatar-curse-wrap {
       position: relative;
       display: inline-flex;
@@ -307,15 +353,14 @@
       font-size: 13px;
       line-height: 1.5;
     }
-    .lobby-user-meta h3 {
-      font-size: 17px;
-      color: var(--gold-bright);
+    .lobby-user-meta h3, .lobby-honors {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
-    .lobby-coins { font-size: 13px; color: #ffe5a3; margin-top: 2px; }
+    .lobby-user-meta h3 { font-size: 17px; color: var(--gold-bright); }
+    .lobby-coins { font-size: 13px; color: #ffe5a3; margin-top: 4px; font-variant-numeric: tabular-nums; }
     .ws-pill {
       display: inline-flex;
       align-items: center;
@@ -334,14 +379,18 @@
     }
     .lobby-main {
       display: grid;
-      grid-template-columns: 330px 1fr;
-      gap: 18px;
+      grid-template-columns: clamp(265px, 24vw, 316px) minmax(0, 1fr) auto;
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "join heading play" "chat rooms rooms";
+      gap: 16px;
       padding: 18px 20px;
-      overflow: hidden;
     }
-    .lobby-sidebar { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+    .lobby-play { grid-area: play; grid-template-columns: repeat(3, minmax(96px, 1fr)); }
+    .lobby-play .gf-btn { font-size: 15px; padding-inline: clamp(12px, 1.8vw, 26px); }
+    .lobby-play .gf-btn.ranked { background: linear-gradient(#ad422c, #7c211a); border-color: #e49a68; box-shadow: none; }
+    .lobby-sidebar { grid-area: chat; display: flex; flex-direction: column; min-height: 0; }
     .lobby-panel-box {
-      background: rgba(255, 224, 162, 0.04);
+      background: #291a12c9;
       border: 1px solid rgba(212, 166, 80, 0.3);
       border-radius: 16px;
       padding: 14px;
@@ -349,16 +398,21 @@
     .lobby-panel-box h4 {
       font-size: 15px;
       color: var(--gold-bright);
-      margin-bottom: 8px;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
     }
-    .join-code-row { display: flex; gap: 8px; }
-    .join-code-input { flex: 1; letter-spacing: 3px; font-weight: 700; text-align: center; font-size: 17px; }
+    .lobby-panel-box small { color: #9fdfb4; font-weight: 500; }
+    .join-code-row, #lobby-chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .join-code-row { grid-area: join; }
+    .join-code-input { letter-spacing: 3px; font-weight: 700; text-align: center; }
+    .join-code-input::placeholder { letter-spacing: normal; font-weight: 400; }
+    .lobby-main .gf-input { padding: 8px 10px; }
     .lobby-chat-log {
-      height: 165px;
+      flex: 1;
       overflow-y: auto;
+      overflow-wrap: anywhere;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -369,31 +423,35 @@
     .chat-line { background: rgba(0, 0, 0, 0.28); padding: 6px 10px; border-radius: 8px; line-height: 1.45; }
     .chat-line strong { color: var(--gold-bright); }
 
-    .lobby-rooms-area { display: flex; flex-direction: column; overflow: hidden; min-height: 220px; }
-    .rooms-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .lobby-rooms-area { grid-area: rooms; min-width: 0; min-height: 0; }
+    .rooms-header { grid-area: heading; display: flex; align-items: center; gap: 14px; }
+    .rooms-header h3 { font-size: 20px; letter-spacing: 0.04em; }
+    .rooms-header .gf-btn { font-size: 13px; }
     .rooms-grid {
-      flex: 1;
+      height: 100%;
       overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 278px), 1fr));
       grid-auto-rows: max-content;
       gap: 12px;
-      padding-right: 4px;
     }
     .room-card {
       background: linear-gradient(180deg, rgba(44, 26, 17, 0.88) 0%, rgba(24, 14, 9, 0.92) 100%);
       border: 1px solid rgba(212, 166, 80, 0.42);
       border-radius: 16px;
-      padding: 13px 15px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 12px;
+      overflow-wrap: anywhere;
       cursor: pointer;
     }
-    .room-card:hover { border-color: var(--gold-bright); }
+    .room-card:hover, .room-card:focus-within { border-color: var(--gold-bright); }
     .room-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .room-title { font-size: 16px; font-weight: 700; color: var(--gold-bright); }
+    .room-title, .room-meta-list div { text-wrap: balance; }
     .room-code-badge {
+      flex: none;
       font-family: Georgia, monospace;
       font-size: 13px;
       padding: 2px 8px;
@@ -403,17 +461,21 @@
       color: #ffe59e;
     }
     .room-visual-row { display: flex; align-items: center; gap: 12px; }
-    .room-visual-row img.table-thumb { width: 88px; height: 50px; object-fit: contain; }
-    .room-meta-list { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .room-visual-row img.table-thumb { width: 29%; max-width: 116px; height: auto; }
+    .room-meta-list { font-size: 13px; color: #d8c5a7; line-height: 1.65; }
     .room-card-foot {
+      margin-top: auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 6px;
       padding-top: 8px;
       border-top: 1px solid rgba(212, 166, 80, 0.18);
       font-size: 13px;
     }
+    .room-card-actions { display: flex; margin-left: auto; gap: 6px; }
+    .room-card-actions .gf-btn { min-width: 64px; min-height: 40px; padding-inline: 10px; font-size: 13px; }
     .status-dot { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
     .status-dot.waiting { background: rgba(28, 124, 92, 0.4); color: #92f5bc; border: 1px solid rgba(146, 245, 188, 0.45); }
     .status-dot.playing { background: rgba(184, 112, 28, 0.4); color: #ffd78a; border: 1px solid rgba(255, 215, 138, 0.45); }
@@ -1264,18 +1326,15 @@
        FEEDBACK MODAL & ENTRY BUTTON STYLES
        ========================================================================= */
     .auth-feedback-link {
-      margin-top: 6px;
+      min-height: 40px;
       background: transparent;
       border: none;
-      color: var(--text-muted);
+      color: var(--gold-bright);
       font-size: 13px;
-      cursor: pointer;
-      padding: 4px 10px;
-      border-radius: 999px;
-      transition: color 0.15s ease, background 0.15s ease;
+      padding: 0 6px;
+      border-radius: 8px;
     }
     .auth-feedback-link:hover {
-      color: var(--gold-bright);
       background: rgba(247, 215, 136, 0.1);
     }
     .fb-cat-row {
@@ -1375,31 +1434,100 @@
     /* =========================================================================
        MOBILE PORTRAIT & LANDSCAPE RESPONSIVE ADAPTATIONS
        ========================================================================= */
-    @media (max-width: 860px) {
+    @media (max-width: 939px), (max-height: 520px) {
       .lobby-shell {
         width: 100%;
         height: 100%;
-        max-height: none;
         border-radius: 16px;
-        display: flex;
-        flex-direction: column;
+        display: block;
         overflow-y: auto;
       }
-      .lobby-topbar { padding: 10px 14px; }
-      .lobby-topbar .gf-btn { padding: 7px 12px; font-size: 13px; }
+      .lobby-topbar { padding: 14px; }
+      .lobby-user-meta h3 { font-size: 16px; gap: 5px; }
+      .lobby-nav { gap: 5px; }
+      .lobby-nav .gf-btn { padding-inline: 6px; font-size: 13px; }
       .lobby-main {
-        display: flex;
-        flex-direction: column;
-        padding: 12px 14px;
-        gap: 14px;
-        overflow: visible;
+        grid-template-columns: 1.2fr 1fr;
+        grid-template-areas: "play join" "heading heading" "rooms rooms" "chat chat";
+        grid-template-rows: auto;
+        padding: 14px;
+        gap: 10px;
       }
-      .lobby-sidebar { overflow: visible; order: 2; }
-      .lobby-rooms-area { overflow: visible; order: 1; }
-      .rooms-grid { overflow: visible; grid-template-columns: 1fr; }
-      .lobby-chat-log { height: 120px; }
+      .lobby-play { grid-template-columns: repeat(3, 1fr); }
+      .lobby-play .gf-btn { padding-inline: 4px; font-size: 14px; }
+      .rooms-header { justify-content: space-between; }
+      .rooms-header h3 { font-size: 18px; }
+      .rooms-grid { height: auto; overflow: visible; }
+      .lobby-chat-log { flex: none; height: 140px; }
+      .room-card { padding: 12px; gap: 8px; }
+    }
+    @media (max-width: 619px) {
+      .lobby-topbar { flex-direction: column; align-items: stretch; }
+      .lobby-main {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "play" "join" "heading" "rooms" "chat";
+        padding: 10px;
+      }
+      .lobby-topbar { padding: 12px 10px 10px; }
+      .lobby-nav .gf-btn { padding-inline: 2px; }
+      .lobby-user-card { gap: 8px; }
+      .lobby-user-card img { width: 46px; height: 46px; }
+      .lobby-user-meta .ws-pill, .lobby-user-meta .rank-pill, .lobby-user-meta .ach-title-pill { padding-inline: 5px; }
+      .room-card-actions .gf-btn { min-height: 44px; }
+    }
+    @media (min-width: 620px) and (max-height: 520px) {
+      #lobby-screen { padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom)); }
+      .lobby-topbar { padding: 8px 10px; gap: 8px; }
+      .lobby-user-card { gap: 8px; }
+      .lobby-user-card img { width: 44px; height: 44px; }
+      .lobby-main { padding: 8px 10px; gap: 6px 10px; }
+      .rooms-header .gf-btn { min-height: 36px; }
+      .room-card { gap: 6px; padding: 10px; }
+      .room-meta-list { line-height: 1.45; }
+    }
+    @media (max-width: 860px) {
       .gallery-item.wide { grid-column: span 1; }
-      .auth-card { padding: 18px 18px; }
+    }
+    @media (max-width: 860px), (max-height: 620px) {
+      .auth-card { padding: 18px 20px 8px; }
+      .auth-card h2 { font-size: 20px; }
+      .auth-tabs { margin: 4px 0 10px; }
+      .auth-form, #register-extra-fields { gap: 10px; }
+      .auth-secondary-row button { font-size: 14px; }
+      #auth-offline-btn { min-height: 50px; font-size: 18px; }
+      .auth-practice p { margin-top: 12px; font-size: 13px; }
+    }
+    @media (max-width: 619px) {
+      .auth-card h2 { font-size: 18px; }
+      #auth-avatar-picker { gap: 4px; }
+      #auth-avatar-picker .avatar-option { padding-inline: 0; }
+      #auth-avatar-picker img { width: 40px; height: 40px; }
+    }
+    @media (max-width: 559px) {
+      #auth-screen { flex-direction: column; justify-content: safe center; gap: 16px; }
+      .auth-practice { width: min(100%, 36dvh, 340px); flex: none; }
+      #auth-screen:has(#tab-register.active) .auth-practice { width: min(100%, clamp(220px, 29dvh, 300px)); }
+      .auth-card { width: min(100%, 420px); flex: none; }
+      #auth-offline-btn { width: 92%; }
+    }
+    @media (max-width: 559px) and (max-height: 650px) {
+      .auth-cast { display: none; }
+      .auth-practice { width: min(100%, 250px); }
+      .auth-emblem { width: 80%; margin: auto; }
+      .auth-secondary-row { margin: 0; }
+    }
+    @media (min-width: 560px) and (max-height: 520px) {
+      .auth-practice { width: min(45%, 82dvh); }
+      .auth-card { width: min(50%, 400px); }
+      .auth-card .gf-input { padding-block: 8px; }
+      .auth-secondary-row { margin: 0; }
+    }
+    @media (min-width: 560px) and (max-height: 360px) {
+      #auth-screen { padding-block: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-bottom)); }
+      .auth-card { padding-block: 12px 6px; }
+      .auth-tabs { margin: 0 0 6px; }
+      .auth-tab, .auth-feedback-link { min-height: 36px; }
+      .auth-form { gap: 6px; }
     }
 
     /* Compact Landscape / Rotated-Portrait Phone adjustments for Table & Settlement Modal */
@@ -1456,7 +1584,8 @@
       .rank-ceremony-sub { font-size: 11.5px; margin: 4px 0 8px; }
     }
   </style>
-  <script type="module" crossorigin src="./assets/index-DeNCtpUt.js"></script>
+  <script type="module" crossorigin src="./assets/index-VS780oav.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BBT1XGTK.css">
 </head>
 <body>
   <!-- Rotatable 16:9 Table Stage -->
@@ -1518,63 +1647,71 @@
 
   <!-- 1. USER LOGIN & REGISTRATION SCREEN -->
   <section id="auth-screen" class="teahouse-screen">
+    <div class="auth-practice">
+      <div class="auth-cast" aria-hidden="true">
+        <img src="assets/standalone/char_ajie_sheet.webp" alt="" />
+        <img src="assets/standalone/char_sanfang_sheet.webp" alt="" />
+        <img src="assets/standalone/char_laolin_sheet.webp" alt="" />
+      </div>
+      <img src="assets/standalone/lobby_emblem.webp" alt="福州十三水茶楼" class="auth-emblem" width="560" height="240" />
+      <button id="auth-offline-btn" class="gf-sub-cta" type="button" aria-describedby="practice-note">一键单机练习</button>
+      <p id="practice-note">无需登录 · 3 位 AI 陪练</p>
+    </div>
     <div class="auth-card">
-      <img src="assets/standalone/lobby_emblem.webp" alt="福州十三水茶楼" class="auth-emblem" />
-      <div class="auth-subtitle">闽江夜色 · 手机与电脑互通实时对战</div>
-
-      <div class="auth-tabs">
-        <button id="tab-login" class="auth-tab active" type="button">账号登录</button>
-        <button id="tab-register" class="auth-tab" type="button">新客注册</button>
+      <h2>闽江茶楼 · 联机大厅</h2>
+      <div class="auth-tabs" role="group" aria-label="账号操作">
+        <button id="tab-login" class="auth-tab active" type="button" aria-pressed="true">账号登录</button>
+        <button id="tab-register" class="auth-tab" type="button" aria-pressed="false">新客注册</button>
       </div>
 
       <form id="auth-form" class="auth-form">
         <div class="gf-field">
           <label for="auth-username">茶楼账号</label>
-          <input id="auth-username" class="gf-input" type="text" placeholder="请输入 2~18 位账号名" autocomplete="username" />
+          <input id="auth-username" class="gf-input" type="text" placeholder="请输入 2–18 位账号名" autocomplete="username" autocapitalize="none" spellcheck="false" />
         </div>
         <div class="gf-field">
           <label for="auth-password">登录密码</label>
-          <input id="auth-password" class="gf-input" type="password" placeholder="请输入密码（至少4位）" autocomplete="current-password" />
+          <input id="auth-password" class="gf-input" type="password" placeholder="请输入至少 4 位密码" autocomplete="current-password" />
         </div>
 
-        <div id="register-extra-fields" style="display:none;flex-direction:column;gap:11px;">
+        <div id="register-extra-fields" style="display:none;">
           <div class="gf-field">
             <label for="auth-nickname">牌桌昵称</label>
-            <input id="auth-nickname" class="gf-input" type="text" placeholder="牌桌上展示的雅号（如：榕城剑客）" maxlength="12" />
+            <input id="auth-nickname" class="gf-input" type="text" placeholder="选填，默认使用账号名" maxlength="12" autocomplete="nickname" />
           </div>
           <div class="gf-field">
-            <label>选择国风角色形象</label>
-            <div id="auth-avatar-picker" class="avatar-picker">
-              <div class="avatar-option selected" data-avatar="hero">
-                <img src="assets/avatars/avatar_hero.webp" alt="少侠" />
+            <label id="auth-avatar-label">选择角色</label>
+            <div id="auth-avatar-picker" class="avatar-picker" role="group" aria-labelledby="auth-avatar-label">
+              <button type="button" class="avatar-option selected" data-avatar="hero" aria-pressed="true">
+                <img src="assets/avatars/avatar_hero.webp" alt="" />
                 <span>闽江少侠</span>
-              </div>
-              <div class="avatar-option" data-avatar="sanfang">
-                <img src="assets/avatars/avatar_sanfang.webp" alt="三坊七巷" />
+              </button>
+              <button type="button" class="avatar-option" data-avatar="sanfang" aria-pressed="false">
+                <img src="assets/avatars/avatar_sanfang.webp" alt="" />
                 <span>三坊七巷</span>
-              </div>
-              <div class="avatar-option" data-avatar="ajie">
-                <img src="assets/avatars/avatar_ajie.webp" alt="榕城阿杰" />
+              </button>
+              <button type="button" class="avatar-option" data-avatar="ajie" aria-pressed="false">
+                <img src="assets/avatars/avatar_ajie.webp" alt="" />
                 <span>榕城阿杰</span>
-              </div>
-              <div class="avatar-option" data-avatar="laolin">
-                <img src="assets/avatars/avatar_laolin.webp" alt="马尾老林" />
+              </button>
+              <button type="button" class="avatar-option" data-avatar="laolin" aria-pressed="false">
+                <img src="assets/avatars/avatar_laolin.webp" alt="" />
                 <span>马尾老林</span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
 
-        <div id="auth-error" class="auth-error"></div>
+        <div id="auth-error" class="auth-error" role="alert"></div>
 
         <div class="auth-actions">
-          <button id="auth-submit-btn" class="gf-gold-cta" type="submit">进入茶楼大厅</button>
           <div class="auth-secondary-row">
-            <button id="auth-guest-btn" class="gf-sub-cta" type="button">⚡ 一键茶客登录</button>
-            <button id="auth-offline-btn" class="gf-sub-cta" type="button">🃏 单机练习速玩</button>
+            <button id="auth-submit-btn" class="gf-gold-cta" type="submit">进入茶楼大厅</button>
+            <button id="auth-guest-btn" class="gf-sub-cta" type="button">一键茶客登录</button>
           </div>
-          <div style="text-align:center;">
-            <button id="auth-feedback-btn" class="auth-feedback-link" type="button">📮 遇到问题或有好建议？点此提交意见反馈</button>
+          <div class="auth-subtitle">
+            <span>手机与电脑互通</span>
+            <button id="auth-feedback-btn" class="auth-feedback-link" type="button">意见反馈</button>
           </div>
         </div>
       </form>
@@ -1586,63 +1723,63 @@
     <div class="lobby-shell">
       <header class="lobby-topbar">
         <div class="lobby-user-card">
-          <div id="lobby-avatar-wrap" class="avatar-curse-wrap">
+          <button id="lobby-avatar-wrap" class="avatar-curse-wrap" type="button" aria-label="修改昵称或头像">
             <span id="lobby-avatar-curse" class="avatar-curse-tag"></span>
             <img id="lobby-user-avatar" src="assets/avatars/avatar_hero.webp" alt="头像" title="点击修改昵称或切换形象" />
-          </div>
+          </button>
           <div class="lobby-user-meta">
             <h3>
               <span id="lobby-user-nickname">茶客</span>
-              <span id="lobby-user-rank" class="rank-pill" title="点击打开排位赛殿堂">🥉 青铜 III · 1000</span>
-              <span id="lobby-user-title" class="ach-title-pill">🍵 初出茅庐</span>
               <span id="lobby-ws-pill" class="ws-pill">● 实时在线</span>
+              <span class="lobby-honors">
+                <button id="lobby-user-rank" class="rank-pill" title="点击打开排位赛殿堂">🥉 青铜 III · 1000</button>
+                <span id="lobby-user-title" class="ach-title-pill">🍵 初出茅庐</span>
+              </span>
             </h3>
-            <div class="lobby-coins">🪙 茶资：<strong id="lobby-user-coins">200,000</strong> &nbsp;|&nbsp; <span id="lobby-user-stats">0胜 / 0局</span></div>
+            <div class="lobby-coins">茶资 <strong id="lobby-user-coins">200,000</strong> &nbsp;·&nbsp; <span id="lobby-user-stats">0胜 / 0局</span></div>
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button id="lobby-ranked-btn" class="gf-btn ranked">⚔️ 排位赛</button>
-          <button id="lobby-quick-match-btn" class="gf-btn primary">⚡ 快速匹配</button>
-          <button id="lobby-create-modal-btn" class="gf-btn primary">➕ 创建房间</button>
+        <nav class="lobby-nav" aria-label="茶楼导航">
           <span class="ach-btn-wrap">
-            <button id="lobby-achievements-btn" class="gf-btn">🏆 成就</button>
+            <button id="lobby-achievements-btn" class="gf-btn">成就</button>
             <span id="lobby-ach-badge" class="ach-badge-dot">0</span>
           </span>
-          <button id="lobby-feedback-btn" class="gf-btn">📮 反馈</button>
-          <button id="lobby-gallery-btn" class="gf-btn">🎨 素材库</button>
-          <button id="lobby-rules-btn" class="gf-btn">📜 规则</button>
+          <button id="lobby-rules-btn" class="gf-btn">规则</button>
+          <button id="lobby-gallery-btn" class="gf-btn">素材库</button>
+          <button id="lobby-feedback-btn" class="gf-btn">反馈</button>
           <button id="lobby-logout-btn" class="gf-btn danger">退出</button>
-        </div>
+        </nav>
       </header>
 
       <div class="lobby-main">
-        <aside class="lobby-sidebar">
-          <div class="lobby-panel-box">
-            <h4>🔑 输入房号入座 / 观战</h4>
-            <form id="join-by-code-form" class="join-code-row">
-              <input id="join-room-code-input" class="gf-input join-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="6位房号" />
-              <button class="gf-btn primary" type="submit">进入</button>
-            </form>
-          </div>
+        <div class="lobby-play" role="group" aria-label="开始对战">
+          <button id="lobby-quick-match-btn" class="gf-btn primary">快速匹配</button>
+          <button id="lobby-create-modal-btn" class="gf-btn primary">创建房间</button>
+          <button id="lobby-ranked-btn" class="gf-btn ranked">排位赛</button>
+        </div>
 
-          <div class="lobby-panel-box" style="flex:1;display:flex;flex-direction:column;">
-            <h4>🍵 茶楼实时茶话 (<span id="lobby-online-count">1</span>人在线)</h4>
-            <div id="lobby-chat-log" class="lobby-chat-log"></div>
-            <form id="lobby-chat-form" style="display:flex;gap:6px;margin-top:auto;">
-              <input id="lobby-chat-input" class="gf-input" style="padding:8px 12px;font-size:16px;" type="text" maxlength="80" placeholder="在茶楼吆喝一句邀牌友…" />
-              <button class="gf-btn" type="submit" style="padding:8px 14px;">发送</button>
-            </form>
-          </div>
-        </aside>
+        <form id="join-by-code-form" class="join-code-row">
+          <input id="join-room-code-input" class="gf-input join-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="输入 6 位房号" aria-label="6 位房号" />
+          <button class="gf-btn" type="submit">进入房间</button>
+        </form>
 
-        <main class="lobby-rooms-area">
-          <div class="rooms-header">
-            <h3 style="color:var(--gold-bright);font-size:18px;">🏮 闽江茶楼 · 实时雅间列表</h3>
-            <button id="lobby-refresh-btn" class="gf-btn" style="padding:6px 12px;font-size:12px;">🔄 刷新</button>
-          </div>
+        <div class="rooms-header">
+          <h3 id="rooms-title">闽江茶楼 · 雅间</h3>
+          <button id="lobby-refresh-btn" class="gf-btn">刷新</button>
+        </div>
+        <main class="lobby-rooms-area" aria-labelledby="rooms-title">
           <div id="lobby-rooms-grid" class="rooms-grid"></div>
         </main>
+
+        <aside class="lobby-sidebar lobby-panel-box">
+          <h4>茶楼茶话 <small><span id="lobby-online-count">1</span> 人在线</small></h4>
+          <div id="lobby-chat-log" class="lobby-chat-log" role="log" aria-label="茶楼茶话"></div>
+          <form id="lobby-chat-form">
+            <input id="lobby-chat-input" class="gf-input" type="text" maxlength="80" placeholder="邀茶友同桌…" aria-label="茶楼消息" />
+            <button class="gf-btn" type="submit">发送</button>
+          </form>
+        </aside>
       </div>
     </div>
   </section>
