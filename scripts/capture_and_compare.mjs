@@ -12,6 +12,7 @@
  *   8. Verifies advancing to Round 4/10 with fresh 52-card deal & zero console/network errors!
  */
 import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -144,6 +145,24 @@ async function main() {
     });
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'phaser_auto_arranged.png') });
+
+    // Reopen the comparison with a different selection. Every option should
+    // have the same score as before, since opponents are sampled once per hand.
+    async function comparePlans() {
+      const button = await page.evaluate(() => {
+        const { x, y } = window.__SHISANSHUI_SCENE__.compareButton;
+        return { x, y };
+      });
+      await page.mouse.click(button.x, button.y);
+      const view = page.locator('#gf-modal.open .practice-view');
+      await view.locator('.practice-score.best').first().waitFor({ timeout: 15000 });
+      return view.locator('.practice-score').allTextContents();
+    }
+    const original = await comparePlans();
+    assert.ok(original.length > 1 && original.every(value => Number.isFinite(Number(value))));
+    await page.locator('.practice-view [data-plan="1"]').click();
+    assert.deepEqual(await comparePlans(), original);
+    await page.locator('.practice-view [data-plan="0"]').click();
 
     // 4. Trigger Showdown & Capture Tabletop Showdown State (suppress auto-modal briefly to capture crisp tabletop!)
     await page.evaluate(() => {

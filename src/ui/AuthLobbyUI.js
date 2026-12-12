@@ -83,26 +83,42 @@ export class AuthLobbyUI {
     const tabRegister = document.getElementById('tab-register');
     const extraFields = document.getElementById('register-extra-fields');
     const submitBtn = document.getElementById('auth-submit-btn');
+    const guestBtn = document.getElementById('auth-guest-btn');
+    const offlineBtn = document.getElementById('auth-offline-btn');
+    const passwordInput = document.getElementById('auth-password');
     const errEl = document.getElementById('auth-error');
+
+    const setBusy = (busy) => {
+      for (const btn of [submitBtn, guestBtn, offlineBtn, tabLogin, tabRegister]) {
+        btn.disabled = busy;
+      }
+    };
 
     const switchTab = (nextMode) => {
       soundFX.playCardClick();
       this.mode = nextMode;
       errEl.textContent = '';
-      tabLogin.classList.toggle('active', nextMode === 'login');
-      tabRegister.classList.toggle('active', nextMode === 'register');
-      extraFields.style.display = nextMode === 'register' ? 'flex' : 'none';
-      submitBtn.textContent = nextMode === 'login' ? '进入茶楼大厅' : '注册并进入茶楼';
+      const registering = nextMode === 'register';
+      tabLogin.classList.toggle('active', !registering);
+      tabRegister.classList.toggle('active', registering);
+      tabLogin.setAttribute('aria-pressed', String(!registering));
+      tabRegister.setAttribute('aria-pressed', String(registering));
+      extraFields.style.display = registering ? 'flex' : 'none';
+      passwordInput.autocomplete = registering ? 'new-password' : 'current-password';
+      submitBtn.textContent = registering ? '注册并进入茶楼' : '进入茶楼大厅';
     };
 
     tabLogin.addEventListener('click', () => switchTab('login'));
     tabRegister.addEventListener('click', () => switchTab('register'));
 
-    document.querySelectorAll('#auth-avatar-picker .avatar-option').forEach((opt) => {
+    const avatars = document.querySelectorAll('#auth-avatar-picker .avatar-option');
+    avatars.forEach((opt) => {
       opt.addEventListener('click', () => {
         soundFX.playCardClick();
-        document.querySelectorAll('#auth-avatar-picker .avatar-option').forEach((o) => o.classList.remove('selected'));
-        opt.classList.add('selected');
+        avatars.forEach((avatar) => {
+          avatar.classList.toggle('selected', avatar === opt);
+          avatar.setAttribute('aria-pressed', String(avatar === opt));
+        });
         this.selectedAvatar = opt.dataset.avatar;
       });
     });
@@ -111,11 +127,11 @@ export class AuthLobbyUI {
       e.preventDefault();
       errEl.textContent = '';
       const username = document.getElementById('auth-username').value.trim();
-      const password = document.getElementById('auth-password').value;
+      const password = passwordInput.value;
       const nickname = document.getElementById('auth-nickname').value.trim();
 
       try {
-        submitBtn.disabled = true;
+        setBusy(true);
         let user;
         if (this.mode === 'login') {
           user = await wsClient.login(username, password);
@@ -134,26 +150,37 @@ export class AuthLobbyUI {
         soundFX.playErrorBuzz();
         errEl.textContent = err.message;
       } finally {
-        submitBtn.disabled = false;
+        setBusy(false);
       }
     });
 
-    document.getElementById('auth-guest-btn').addEventListener('click', async () => {
+    guestBtn.addEventListener('click', async () => {
       errEl.textContent = '';
       try {
+        setBusy(true);
         const user = await wsClient.guestLogin({ avatarId: this.selectedAvatar });
         soundFX.playCardPlace();
         this.renderUserHeader(user);
         this.showLobbyScreen();
       } catch (err) {
         errEl.textContent = err.message;
+      } finally {
+        setBusy(false);
       }
     });
 
-    document.getElementById('auth-offline-btn').addEventListener('click', () => {
+    offlineBtn.addEventListener('click', async () => {
       soundFX.playCardPlace();
+      if (!this.getScene()) {
+        const label = offlineBtn.textContent;
+        setBusy(true);
+        offlineBtn.textContent = '牌桌加载中…';
+        await new Promise((resolve) => window.addEventListener('shisanshui-ready', resolve, { once: true }));
+        offlineBtn.textContent = label;
+        setBusy(false);
+      }
       this.hideAllScreens();
-      this.getScene()?.enterOfflineMode();
+      this.getScene().enterOfflineMode();
     });
 
     document.getElementById('auth-feedback-btn')?.addEventListener('click', () => {
@@ -214,7 +241,7 @@ export class AuthLobbyUI {
       this.showAuthScreen();
     });
 
-    document.getElementById('lobby-user-avatar').addEventListener('click', () => {
+    document.getElementById('lobby-avatar-wrap').addEventListener('click', () => {
       soundFX.playCardClick();
       this.openProfileSwitchModal();
     });
@@ -830,7 +857,7 @@ export class AuthLobbyUI {
   renderRoomsGrid() {
     const grid = document.getElementById('lobby-rooms-grid');
     if (!this.rooms.length) {
-      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:50px 20px;color:var(--text-muted);">当前暂无茶桌，点击右上角「➕ 创建房间」开启第一局吧！</div>`;
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:50px 20px;color:var(--text-muted);">当前暂无茶桌，点击「创建房间」开启第一局吧！</div>`;
       return;
     }
 
@@ -844,9 +871,9 @@ export class AuthLobbyUI {
           r.phase === 'waiting'
             ? `候场中 ${r.playerCount}/${maxP}`
             : `第 ${r.roundCurrent}/${r.totalRounds} 局对战中`;
-        const modeTag = isExt8 ? '🔥 8人五同' : '🏮 经典4人';
-        const autoTag = isRanked ? '🚫禁AI·🚫禁自动' : r.disableAutoArrange !== false ? '🚫禁自动' : '✅可自动';
-        const specBadge = r.spectatorCount > 0 ? ` · 👁 ${r.spectatorCount}人观战` : '';
+        const modeTag = isExt8 ? '8人五同' : '经典4人';
+        const autoTag = isRanked ? '禁AI · 禁自动' : r.disableAutoArrange !== false ? '禁自动理牌' : '可自动理牌';
+        const specBadge = r.spectatorCount > 0 ? ` · ${r.spectatorCount}人观战` : '';
         const lockIcon = r.hasPassword ? '🔒 ' : '';
         const rankedBadge = isRanked ? `<span class="room-ranked-badge">⚔️ 排位赛</span>` : '';
 
@@ -859,18 +886,18 @@ export class AuthLobbyUI {
             <div class="room-visual-row">
               <img class="table-thumb" src="assets/standalone/room_table_icon.webp" alt="茶桌" />
               <div class="room-meta-list">
-                <div>👑 房主：${this.escapeHtml(r.hostNickname)}</div>
-                <div>🎮 ${modeTag} · ${autoTag}（${r.baseStake.toLocaleString()}/水）</div>
-                <div>🎴 赛制：${r.totalRounds} 局${specBadge}</div>
+                <div>房主 ${this.escapeHtml(r.hostNickname)}</div>
+                <div>${modeTag} · ${autoTag}</div>
+                <div>${r.totalRounds} 局 · ${r.baseStake.toLocaleString()}/水${specBadge}</div>
               </div>
             </div>
             <div class="room-card-foot">
               <span class="status-dot ${r.phase === 'waiting' ? 'waiting' : 'playing'}">${statusLabel}</span>
-              <div style="display:flex;gap:6px;align-items:center;">
-                <button class="gf-btn card-spectate-btn" data-room-id="${r.id}" style="padding:4px 10px;font-size:12px;">👁 观战</button>
+              <div class="room-card-actions">
+                <button class="gf-btn card-spectate-btn" data-room-id="${r.id}">观战</button>
                 ${
                   isWaiting
-                    ? `<button class="gf-btn ${isRanked ? 'ranked' : 'primary'} card-join-btn" data-room-id="${r.id}" style="padding:4px 12px;font-size:12px;">${isRanked ? '⚔️ 应战 →' : '入座 →'}</button>`
+                    ? `<button class="gf-btn ${isRanked ? 'ranked' : 'primary'} card-join-btn" data-room-id="${r.id}">${isRanked ? '应战' : '入座'}</button>`
                     : ''
                 }
               </div>

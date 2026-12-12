@@ -665,119 +665,149 @@ function heuristicTierStrength(tierKey, ev) {
   return (tailWeights[cat] || 0) + sub * 0.85;
 }
 
-export function findBestArrangements(cards13, mode = 'classic4', playerCount = 4) {
-  const c = sortCardsDesc(cards13);
-  const special = detectSpecialHand(c, mode, playerCount);
+const FULL_HAND_MASK = (1 << 13) - 1;
+const TOP_POOL_SIZE = 250;
 
-  const candidates = [];
-
-  for (let a = 0; a < 9; a++) {
-    for (let b = a + 1; b < 10; b++) {
-      for (let d = b + 1; d < 11; d++) {
-        for (let e = d + 1; e < 12; e++) {
-          for (let f = e + 1; f < 13; f++) {
-            const tail = [c[a], c[b], c[d], c[e], c[f]];
-            const tEval = evaluateTier(tail, mode);
-            if (tEval.category < HAND_CATEGORY.PAIR) continue;
-
-            const rem = [];
-            for (let k = 0; k < 13; k++) {
-              if (k !== a && k !== b && k !== d && k !== e && k !== f) rem.push(c[k]);
-            }
-
-            const tHeur = heuristicTierStrength('tail', tEval, mode);
-
-            for (let i = 0; i < 6; i++) {
-              for (let j = i + 1; j < 7; j++) {
-                for (let l = j + 1; l < 8; l++) {
-                  const head = [rem[i], rem[j], rem[l]];
-                  const hEval = evaluateTier(head, mode);
-                  if (hEval.score > tEval.score) continue;
-
-                  const mid = [];
-                  for (let m = 0; m < 8; m++) {
-                    if (m !== i && m !== j && m !== l) mid.push(rem[m]);
-                  }
-                  const mEval = evaluateTier(mid, mode);
-                  if (mEval.score > tEval.score || hEval.score > mEval.score) continue;
-
-                  const hHeur = heuristicTierStrength('head', hEval, mode);
-                  const mHeur = heuristicTierStrength('mid', mEval, mode);
-                  const totalValue = hHeur + mHeur + tHeur;
-
-                  candidates.push({
-                    head,
-                    mid,
-                    tail,
-                    hEval,
-                    mEval,
-                    tEval,
-                    totalValue,
-                    headStrength: hHeur,
-                    tailStrength: tHeur,
-                    signature: `${hEval.name}-${mEval.name}-${tEval.name}`
-                  });
-                }
-              }
-            }
-          }
-        }
-      }
+// One bit per sorted card position, including separate copies of the same card.
+// Visit combinations in the original nested-loop order to preserve ties.
+function combinationMasks(size) {
+  const masks = [];
+  function visit(start, left, mask) {
+    if (left === 0) {
+      masks.push(mask);
+      return;
+    }
+    for (let i = start; i <= 13 - left; i++) {
+      visit(i + 1, left - 1, mask | (1 << i));
     }
   }
+  visit(0, size, 0);
+  return masks;
+}
 
-  if (candidates.length === 0) {
-    const tail = c.slice(0, 5);
-    const mid = c.slice(5, 10);
-    const head = c.slice(10, 13);
-    const v = validateArrangement(head, mid, tail, mode);
-    candidates.push({
-      head,
-      mid,
-      tail,
-      hEval: v.hEval,
-      mEval: v.mEval,
-      tEval: v.tEval,
-      totalValue: 1,
-      headStrength: 0.5,
-      tailStrength: 0.5,
-      signature: `${v.hEval.name}-${v.mEval.name}-${v.tEval.name}`
+const HEAD_MASKS = combinationMasks(3);
+const FIVE_MASKS = combinationMasks(5);
+const TIER_MASKS = HEAD_MASKS.concat(FIVE_MASKS);
+const TAIL_SPLITS = FIVE_MASKS.map(tail => ({
+  tail,
+  heads: HEAD_MASKS.filter(head => (head & tail) === 0)
+}));
+
+function topArrangements(cards, mode) {
+  // Only the indices are shared across deals. Mid and tail use the same 1,287 evaluations.
+  const tiers = new Array(FULL_HAND_MASK + 1);
+  for (const mask of TIER_MASKS) {
+    const hand = cards.filter((_, i) => mask & (1 << i));
+    const ev = evaluateTier(hand, mode);
+    tiers[mask] = {
+      cards: hand,
+      ev,
+      headStrength: ev.n === 3 ? heuristicTierStrength('head', ev) : 0,
+      midStrength: ev.n === 5 ? heuristicTierStrength('mid', ev) : 0,
+      tailStrength: ev.n === 5 ? heuristicTierStrength('tail', ev) : 0
+    };
+  }
+
+  const pool = [];
+  for (const { tail: tailMask, heads } of TAIL_SPLITS) {
+    const tail = tiers[tailMask];
+    if (tail.ev.category < HAND_CATEGORY.PAIR) continue;
+    const remaining = FULL_HAND_MASK ^ tailMask;
+    for (const headMask of heads) {
+      const head = tiers[headMask];
+      const mid = tiers[remaining ^ headMask];
+      if (head.ev.score > mid.ev.score || mid.ev.score > tail.ev.score) continue;
+
+      const totalValue = head.headStrength + mid.midStrength + tail.tailStrength;
+      if (pool.length === TOP_POOL_SIZE && totalValue <= pool[TOP_POOL_SIZE - 1].totalValue) continue;
+
+      // Insert after equal scores, retaining only the original top 250.
+      let low = 0;
+      let high = pool.length;
+      while (low < high) {
+        const index = (low + high) >> 1;
+        if (pool[index].totalValue >= totalValue) low = index + 1;
+        else high = index;
+      }
+      if (pool.length === TOP_POOL_SIZE) pool.pop();
+      pool.splice(low, 0, { head, mid, tail, totalValue });
+    }
+  }
+  return pool;
+}
+
+export function findBestArrangements(cards13, mode = 'classic4', playerCount = 4) {
+  if (!cards13 || cards13.length !== 13) return [];
+  const cards = sortCardsDesc(cards13);
+  const special = detectSpecialHand(cards, mode, playerCount);
+  const pool = topArrangements(cards, mode);
+  if (!pool.length) return [];
+
+  // The names distinguish flush subtypes in mixed decks.
+  for (const candidate of pool) {
+    const { head, mid, tail } = candidate;
+    candidate.signature = `${head.ev.name}-${mid.ev.name}-${tail.ev.name}`;
+  }
+  const bestOverall = pool[0];
+  if (special && !special.partition) {
+    special.partition = {
+      head: bestOverall.head.cards,
+      mid: bestOverall.mid.cards,
+      tail: bestOverall.tail.cards
+    };
+  }
+
+  const strategies = [];
+  const usedSigs = new Set();
+  function addStrategy({ head, mid, tail, totalValue, signature }, strategy, label) {
+    usedSigs.add(signature);
+    strategies.push({
+      head: head.cards,
+      mid: mid.cards,
+      tail: tail.cards,
+      hEval: head.ev,
+      mEval: mid.ev,
+      tEval: tail.ev,
+      totalValue,
+      headStrength: head.headStrength,
+      tailStrength: tail.tailStrength,
+      signature,
+      strategy,
+      label,
+      special
     });
   }
 
-  candidates.sort((x, y) => y.totalValue - x.totalValue);
-
-  const bestOverall = candidates[0];
-  if (special && !special.partition) {
-    special.partition = {
-      head: bestOverall.head,
-      mid: bestOverall.mid,
-      tail: bestOverall.tail
-    };
-  }
-  const strategies = [{ ...bestOverall, label: '推荐一：综合最优', special }];
-
-  const usedSigs = new Set([bestOverall.signature]);
-  const topPool = candidates.slice(0, 250);
-
-  const bestHead = [...topPool].sort((x, y) => y.headStrength - x.headStrength || y.totalValue - x.totalValue)[0];
-  if (bestHead && !usedSigs.has(bestHead.signature)) {
-    usedSigs.add(bestHead.signature);
-    strategies.push({ ...bestHead, label: `推荐二：冲头(${bestHead.hEval.name})`, special });
+  // Prefer a different pattern that can win at least one tier against each prior choice.
+  function offersTradeoff(candidate) {
+    return !usedSigs.has(candidate.signature) && strategies.every(strategy =>
+      candidate.head.ev.score > strategy.hEval.score ||
+      candidate.mid.ev.score > strategy.mEval.score ||
+      candidate.tail.ev.score > strategy.tEval.score
+    );
   }
 
-  const bestTail = [...topPool].sort((x, y) => y.tailStrength - x.tailStrength || y.totalValue - x.totalValue)[0];
-  if (bestTail && !usedSigs.has(bestTail.signature)) {
-    usedSigs.add(bestTail.signature);
-    strategies.push({ ...bestTail, label: `推荐三：强底(${bestTail.tEval.name})`, special });
-  }
-
-  for (const cand of topPool) {
-    if (strategies.length >= 3) break;
-    if (!usedSigs.has(cand.signature)) {
-      usedSigs.add(cand.signature);
-      strategies.push({ ...cand, label: `备选：${cand.signature}`, special });
+  // Use actual tier comparisons for the label. Equal tier scores favor the higher total.
+  function strongestAlternative(tier) {
+    let best = bestOverall;
+    for (const candidate of pool) {
+      if (candidate[tier].ev.score > best[tier].ev.score && offersTradeoff(candidate)) {
+        best = candidate;
+      }
     }
+    return best === bestOverall ? null : best;
+  }
+
+  addStrategy(bestOverall, '综合推荐', '推荐一：综合最优');
+  const bestHead = strongestAlternative('head');
+  if (bestHead) addStrategy(bestHead, '冲头', `推荐二：冲头(${bestHead.head.ev.name})`);
+  const bestTail = strongestAlternative('tail');
+  if (bestTail) addStrategy(bestTail, '强底', `推荐三：强底(${bestTail.tail.ev.name})`);
+
+  while (strategies.length < 3) {
+    const next = pool.find(offersTradeoff) || pool.find(candidate => !usedSigs.has(candidate.signature));
+    if (!next) break;
+    addStrategy(next, `备选 ${strategies.length}`, `备选：${next.signature}`);
   }
 
   return strategies;

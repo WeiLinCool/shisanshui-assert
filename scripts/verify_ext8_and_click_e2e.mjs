@@ -6,10 +6,10 @@
  *   3. 4~8 Player Extended Mode (`ext8`) Full Rule Suite:
  *      - Deck sizes: 4p=52, 5p=65 (+♦), 6p=78, 7p=91, 8p=104; duplicate suit counts as original suit for flushes
  *      - 5-card hierarchy: 五同 > 同花顺 > 四条 > 葫芦 > 同花 > 顺子 > 三条 > 两对 > 一对 > 高牌
- *      - 3-card Head hierarchy: 三条 > 同花 > 顺子 > 一对 > 高牌
- *      - 3-card Head straights: QKA largest valid, 234..JQK valid, KA2 & A23 NOT valid
+ *      - 3-card Head hierarchy: 三条 > 一对 > 高牌
+ *      - For 三顺 in an extended room with up to four players, QKA and A23 both qualify.
  *      - 五同 water: +10 water in Mid AND +10 water in Tail (Mid does NOT double)
- *      - 报到 hands: ONLY 三顺 > 六对半 (三花 is NOT 报到); direct sweep (+3 water), ordinary/五同 tier water skipped!
+ *      - 五人及以上仅六对半可报到，其余玩家继续逐墩结算。
  *   4. Live 8-Player Room Creation, 8-Seat Waiting Grid, 104-Card Deal, 8-Seat Table & Showdown Settlement!
  */
 import assert from 'node:assert/strict';
@@ -95,27 +95,29 @@ function runExtendedEngineUnitTests() {
     assert.equal(compareTierEvals(evals[1], evals[9]), 1, `[${mode}] A2345 MUST beat 23456!`);
   }
 
-  // 3. 3-Card Head Ranking in `ext8`: 三条 > 同花 > 顺子 > 一对 > 高牌
+  // 3. 三顺 detection is independent of ordinary head ranking.
   const hTrips = evaluateTier([mk('spade', 3), mk('heart', 3), mk('club', 3)], 'ext8');
   const hFlush = evaluateTier([mk('spade', 9), mk('spade', 6), mk('spade', 2)], 'ext8');
   const hQKA = evaluateTier([mk('spade', 12), mk('heart', 13), mk('club', 14)], 'ext8');
   const hJQK = evaluateTier([mk('spade', 11), mk('heart', 12), mk('club', 13)], 'ext8');
   const h234 = evaluateTier([mk('spade', 2), mk('heart', 3), mk('club', 4)], 'ext8');
   const hPair = evaluateTier([mk('spade', 14), mk('heart', 14), mk('club', 9)], 'ext8');
-  const hA23 = evaluateTier([mk('spade', 14), mk('heart', 2), mk('club', 3)], 'ext8'); // A23 is NOT straight in ext8 -> 高牌!
+  const hA23 = evaluateTier([mk('spade', 14), mk('heart', 2), mk('club', 3)], 'ext8');
   const hKA2 = evaluateTier([mk('spade', 13), mk('heart', 14), mk('club', 2)], 'ext8'); // KA2 is NOT straight in ext8 -> 高牌!
 
   assert.equal(isSeq3([12, 13, 14], 'ext8'), true, 'QKA is a valid 3-card straight in ext8');
-  assert.equal(isSeq3([2, 3, 14], 'ext8'), false, 'A23 is NOT a 3-card straight in ext8');
+  assert.equal(isSeq3([2, 3, 14], 'ext8'), true, 'A23 qualifies for 三顺 in ext8');
   assert.equal(isSeq3([2, 13, 14], 'ext8'), false, 'KA2 is NOT a 3-card straight in ext8');
   assert.equal(hA23.category, HAND_CATEGORY.WULONG);
   assert.equal(hKA2.category, HAND_CATEGORY.WULONG);
 
-  assert.equal(compareTierEvals(hTrips, hFlush), 1, 'Head 三条 > 同花');
-  assert.equal(compareTierEvals(hFlush, hQKA), 1, 'Head 同花 > 顺子(QKA)');
-  assert.equal(compareTierEvals(hQKA, hJQK), 1, 'Head QKA is the largest 3-card straight (> JQK)');
+  assert.equal(hFlush.category, HAND_CATEGORY.WULONG);
+  assert.equal(hQKA.category, HAND_CATEGORY.WULONG);
+  assert.equal(compareTierEvals(hTrips, hPair), 1, 'Head 三条 > 一对');
+  assert.equal(compareTierEvals(hFlush, hQKA), -1, 'Head 962 < QKA');
+  assert.equal(compareTierEvals(hQKA, hJQK), 1, 'Head QKA > JQK');
   assert.equal(compareTierEvals(hJQK, h234), 1, 'Head JQK > 234');
-  assert.equal(compareTierEvals(h234, hPair), 1, 'Head 顺子(234) > 一对(AA)');
+  assert.equal(compareTierEvals(h234, hPair), -1, 'Head 234 < AA9');
   assert.equal(compareTierEvals(hPair, hKA2), 1, 'Head 一对 > 高牌(KA2)');
 
   // 4. `ext8` 报到 Rules: ONLY 三顺 > 六对半; 三花 is NOT 报到!
@@ -134,12 +136,13 @@ function runExtendedEngineUnitTests() {
   const spSanshun = detectSpecialHand(sanshunQKA, 'ext8');
   assert.equal(spSanshun?.key, 'sanshunzi', 'QKA + two 5-card straights must qualify as 报到·三顺 in ext8!');
 
-  const sanshunA23Invalid = [
-    mk('spade', 14), mk('heart', 2), mk('club', 3), // A23 invalid in ext8!
+  const sanshunA23 = [
+    mk('spade', 14), mk('heart', 2), mk('club', 3),
     mk('spade', 5), mk('heart', 6), mk('club', 7), mk('diamond', 8), mk('spade', 9),
     mk('heart', 9), mk('club', 10), mk('diamond', 11), mk('spade', 12), mk('heart', 13)
   ];
-  assert.equal(detectSpecialHand(sanshunA23Invalid, 'ext8'), null, 'A23 head must NOT qualify as 三顺 in ext8!');
+  assert.equal(detectSpecialHand(sanshunA23, 'ext8', 4)?.key, 'sanshunzi');
+  assert.equal(detectSpecialHand(sanshunA23, 'ext8', 5), null);
 
   const liuduiban13 = [
     mk('spade', 9), mk('heart', 9), mk('club', 9), mk('diamond', 9), // quad = 2 pairs
@@ -151,7 +154,7 @@ function runExtendedEngineUnitTests() {
   const spLiuduiban = detectSpecialHand(liuduiban13, 'ext8');
   assert.equal(spLiuduiban?.key, 'liuduiban');
 
-  // 5. Section 七 Multi-Baodao Direct Sweep Settlement (no regular tier points or 五同 points!):
+  // 5. Players who did not declare still settle normally against each other.
   const ordinaryWithWutong = {
     head: [mk('spade', 4), mk('heart', 4), mk('club', 4)],
     mid: [mk('spade', 13), mk('heart', 13), mk('club', 13), mk('diamond', 13), mk('diamond', 13)], // 五同 K!
@@ -175,13 +178,15 @@ function runExtendedEngineUnitTests() {
     1000,
     'ext8'
   );
-  assert.equal(sweepRes.anyBaodaoSweep, true);
+  assert.equal(sweepRes.anyBaodaoDeclared, true);
+  assert.equal(sweepRes.anyBaodaoSweep, false);
   assert.equal(sweepRes.results.P_Sanshun.netWater, 9, '三顺 wins +3 from 六对半 and +3 from each ordinary => +9');
   assert.equal(sweepRes.results.P_Liuduiban.netWater, 3, '六对半 loses -3 to 三顺 and wins +3 from each ordinary => +3');
-  assert.equal(sweepRes.results.P_Wutong.netWater, -6, 'Ordinary player with 五同 gets NO tier bonus when someone 报到s => -6');
-  assert.equal(sweepRes.results.P_Weak.netWater, -6, 'Weak ordinary player also gets -6 (no ordinary comparison)');
+  const shot = (3 + 10 + 10) * 2;
+  assert.equal(sweepRes.results.P_Wutong.netWater, shot - 6);
+  assert.equal(sweepRes.results.P_Weak.netWater, -shot - 6);
 
-  console.log('[Unit Tests Passed] All 10-straight order, 65~104 deck scaling, 3-card Head order, 五同 +10, and 报到 sweep verified!');
+  console.log('[Unit Tests Passed] Straight order, deck scaling, head order, 五同 and 报到 settlement verified!');
 }
 
 async function waitForHealth(url, timeoutMs = 15000) {
@@ -274,6 +279,7 @@ async function main() {
     await pageA.click('#lobby-create-modal-btn');
     await pageA.waitForSelector('#cr-mode');
     await pageA.selectOption('#cr-mode', 'ext8');
+    await pageA.selectOption('#cr-auto-arrange', 'enabled');
     await pageA.fill('#cr-name', '八人加色五同大乱斗');
     await pageA.click('#gf-modal-footer .gf-btn.primary');
     await pageA.waitForSelector('#room-waiting-panel.visible');

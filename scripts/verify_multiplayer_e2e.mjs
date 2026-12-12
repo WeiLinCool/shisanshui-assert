@@ -87,6 +87,8 @@ async function main() {
     await pageA.click('#lobby-create-modal-btn');
     await pageA.waitForSelector('#cr-name');
     await pageA.fill('#cr-name', '双人起开·好友房');
+    // The showdown below explicitly uses automatic placement on both clients.
+    await pageA.selectOption('#cr-auto-arrange', 'enabled');
     await pageA.click('#gf-modal-footer .gf-btn.primary');
     await pageA.waitForSelector('#room-waiting-panel.visible');
 
@@ -141,6 +143,9 @@ async function main() {
     const activeCountOnTable = await pageA.evaluate(() => window.__SHISANSHUI_SCENE__.activePosKeys.length);
     if (activeCountOnTable !== 2) {
       throw new Error(`Expected 2 active positions in 2-player game, got ${activeCountOnTable}`);
+    }
+    if (await pageA.evaluate(() => window.__SHISANSHUI_SCENE__.compareButton.visible)) {
+      throw new Error('Practice comparison should only be available offline');
     }
 
     // 6. Both players arrange & submit -> 2-player authoritative showdown & zero-sum settlement!

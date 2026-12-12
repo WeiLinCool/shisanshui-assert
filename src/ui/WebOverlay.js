@@ -154,7 +154,8 @@ export class WebOverlay {
           <div class="rule-box">
             <h4>⚡ 智能推荐理牌</h4>
             <p>
-              • 连续点击底部 <strong>「⇄ 自动理牌」</strong> 按钮，系统将在 <strong>方案一（综合最优）</strong>、<strong>方案二（冲头强攻）</strong>、<strong>方案三（稳保尾墩）</strong> 三种 AI 策略间循环切换！<br/>
+              • 连续点击<strong>「自动理牌」</strong>切换综合、冲头、强底等可选方案。<br/>
+              • 单机练习中，摆满三墩后点<strong>「摆法对比」</strong>，用相同的模拟对手比较场均净水。切换推荐后可在这里恢复上一次完整的手摆方案。<br/>
               • 点击 <strong>「☰ 牌型排序」</strong> 可按点数或花色整理手牌。
             </p>
           </div>

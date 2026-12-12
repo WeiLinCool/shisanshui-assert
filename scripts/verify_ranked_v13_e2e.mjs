@@ -8,7 +8,7 @@ import { getRankInfoByRp, applyRankedRoundSettlement, MIN_RANK_RP } from '../src
 
 const PORT = 3431;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const ARTIFACT_DIR = '/Users/simon/.gemini/antigravity/brain/a6af10f4-da29-479b-84a6-93debaca89e9';
+const ARTIFACT_DIR = path.resolve('screenshots');
 
 async function waitForHealth(timeoutMs = 10000) {
   const start = Date.now();
@@ -25,6 +25,7 @@ async function waitForHealth(timeoutMs = 10000) {
 }
 
 async function run() {
+  await fs.mkdir(ARTIFACT_DIR, { recursive: true });
   // Check 0: Unit check all 8 major tiers + promotion + floor
   assert.equal(getRankInfoByRp(800).name, '青铜 III');
   assert.equal(getRankInfoByRp(1000).name, '青铜 III');

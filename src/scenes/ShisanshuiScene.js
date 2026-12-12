@@ -11,6 +11,7 @@ import {
 } from '../engine/ShisanshuiEngine.js';
 import { soundFX } from '../audio/SoundManager.js';
 import { wsClient } from '../net/WsClient.js';
+import { PracticeComparison } from '../ui/PracticeComparison.js';
 
 /**
  * Full Playable Single-Player & WebSocket Real-Time Multiplayer Fuzhou Shisanshui Scene
@@ -249,6 +250,7 @@ export class ShisanshuiScene extends Phaser.Scene {
 
     window.__SHISANSHUI_SCENE__ = this;
     window.__SHISANSHUI_READY__ = true;
+    window.dispatchEvent(new Event('shisanshui-ready'));
 
     // If WebSocket already joined/restored a room before WebGL finished booting, sync & replay buffered deal/spectate/showdown!
     const lobbyUI = window.__AUTH_LOBBY_UI__;
@@ -319,19 +321,20 @@ export class ShisanshuiScene extends Phaser.Scene {
     this.disableAutoArrange = false;
     this.updateAutoArrangeButtonState();
     POS_KEYS_8.slice(1).forEach((k) => this.seatWidgets[k]?.container.setVisible(false));
-    this.roomIdTxt?.setText('房间：553718 (单机)');
+    this.roomIdTxt?.setText('单机练习');
     this.modeTxt?.setText('玩法：十三水（经典）');
     this.playersCountTxt?.setText('人数：4/4');
-    this.leaveTableBtn?.setVisible(false);
     this.bottomControlsContainer?.setVisible(true);
-    this.startNewRound(false);
+    this.advanceToNextRound(true);
   }
 
   enterMultiplayerRoom(room, myUserId) {
+    this.endPractice();
     this.isMultiplayer = true;
     this.mpRoom = room;
     this.myUserId = myUserId;
-    this.leaveTableBtn?.setVisible(true);
+    this.leaveTableLabel.setText('离开雅间返回大厅');
+    this.copyRoomIcon.setVisible(true);
 
     const mySeat = room.seats.find((s) => s && s.userId === myUserId);
     this.isSpectator = !mySeat;
@@ -965,7 +968,7 @@ export class ShisanshuiScene extends Phaser.Scene {
     const rows = [
       { key: 'head', label: '头墩 (3张)', count: 3, y: 492 },
       { key: 'mid', label: '中墩 (5张)', count: 5, y: 588 },
-      { key: 'tail', label: '底墩 (5张)', count: 5, y: 684 }
+      { key: 'tail', label: '尾墩 (5张)', count: 5, y: 684 }
     ];
 
     const slotW = 84;
@@ -1091,42 +1094,44 @@ export class ShisanshuiScene extends Phaser.Scene {
       .setDepth(70)
       .setVisible(false);
 
-    // Right-side "十三水 · 排列提示" box
+    // Keep the status and practice action within the height of the three rows.
     const tipX = 1252;
-    const tipY = 532;
-    const tipW = 285;
-    const tipH = 192;
+    const tipY = 455;
+    const tipW = 312;
+    const tipH = 266;
     const tipGfx = this.add.graphics();
-    tipGfx.fillStyle(0x07291e, 0.72);
+    tipGfx.fillStyle(0x06281e, 0.91);
     tipGfx.fillRoundedRect(tipX, tipY, tipW, tipH, 12);
     tipGfx.lineStyle(1.5, 0xcab06a, 0.65);
     tipGfx.strokeRoundedRect(tipX, tipY, tipW, tipH, 12);
     tipGfx.lineStyle(1, 0xcab06a, 0.28);
-    tipGfx.lineBetween(tipX + 14, tipY + 42, tipX + tipW - 14, tipY + 42);
+    tipGfx.lineBetween(tipX + 18, tipY + 54, tipX + tipW - 18, tipY + 54);
     this.playZoneContainer.add(tipGfx);
 
-    this.guideHeaderTxt = this.add.text(tipX + 18, tipY + 12, '♠ 十三水 · 排列提示', {
-      fontFamily: '"PingFang SC", sans-serif',
-      fontSize: '20px',
-      fontStyle: '600',
-      color: '#F2DEAA'
-    });
+    const style = { fontFamily: '"PingFang SC", sans-serif', fontSize: '23px', color: '#F8E5B8' };
+    this.guideHeaderTxt = this.add.text(tipX + 20, tipY + 13, '', { ...style, fontStyle: 'bold' });
     this.playZoneContainer.add(this.guideHeaderTxt);
-
-    const rules = ['共 13 张牌', '头墩 3 张', '中墩 5 张', '尾墩 5 张', '需满足：尾墩 ≥ 中墩 ≥ 头墩'];
-    rules.forEach((line, idx) => {
-      const ry = tipY + 50 + idx * 27;
-      const badge = this.add.graphics();
-      badge.lineStyle(1.5, 0x85d19c, 0.9);
-      badge.strokeCircle(tipX + 26, ry + 10, 7);
-      const chk = this.add.text(tipX + 22, ry + 2, '✓', { fontSize: '12px', color: '#85D19C', fontStyle: 'bold' });
-      const t = this.add.text(tipX + 42, ry, line, {
-        fontFamily: '"PingFang SC", sans-serif',
-        fontSize: '17px',
-        color: '#DCECE2'
-      });
-      this.playZoneContainer.add([badge, chk, t]);
+    this.tierProgress = {};
+    rows.forEach(({ key }, index) => {
+      const y = tipY + 79 + index * 41;
+      const label = this.add.text(tipX + 20, y, ['头墩', '中墩', '尾墩'][index], style).setOrigin(0, 0.5);
+      const value = this.add.text(tipX + tipW - 20, y, '', style).setOrigin(1, 0.5);
+      this.tierProgress[key] = value;
+      this.playZoneContainer.add([label, value]);
     });
+    this.compareButton = this.add.container(tipX + tipW / 2, tipY + 222);
+    const compareBg = this.add.graphics();
+    compareBg.fillStyle(0x18624b).fillRoundedRect(-138, -30, 276, 60, 12);
+    compareBg.lineStyle(1.5, 0x9bd2b2).strokeRoundedRect(-138, -30, 276, 60, 12);
+    const caption = this.add.text(0, 0, '摆法对比  ›', { ...style, color: '#E2FFEB', fontStyle: 'bold' }).setOrigin(0.5);
+    const hit = this.add.zone(0, 0, 276, 68).setInteractive({ useHandCursor: true });
+    hit.on('pointerup', () => {
+      if (this.isDraggingCard || this.isMultiplayer || this.phase !== 'arranging') return;
+      this.practice?.open(window.__WEB_OVERLAY__);
+    });
+    this.compareButton.add([compareBg, caption, hit]);
+    this.orderHint = this.add.text(tipX + tipW / 2, tipY + 222, '尾墩 ≥ 中墩 ≥ 头墩', style).setOrigin(0.5);
+    this.playZoneContainer.add([this.compareButton, this.orderHint]);
   }
 
   rebuildOpponentDecks(visible = true, activePosList = null, includeBottomForSpectator = false) {
@@ -1430,7 +1435,13 @@ export class ShisanshuiScene extends Phaser.Scene {
     });
   }
 
+  endPractice() {
+    this.practice?.destroy();
+    this.practice = null;
+  }
+
   clearHandAndSlots() {
+    this.endPractice();
     // Safely clear any active Phaser pointer drag state BEFORE destroying sprites!
     // Otherwise mid-drag phase transitions (e.g. opponent surrender ending round) leave `isDraggingCard = true` forever!
     this.isDraggingCard = false;
@@ -1493,6 +1504,9 @@ export class ShisanshuiScene extends Phaser.Scene {
     this.heroOriginal13 = [];
     this.currentHandData = [];
     this.clearHandAndSlots();
+    this.practice = new PracticeComparison(this);
+    this.copyRoomIcon.setVisible(false);
+    this.leaveTableLabel.setText('返回首页');
     this.playZoneContainer.setVisible(true);
 
     let hands;
@@ -1526,7 +1540,6 @@ export class ShisanshuiScene extends Phaser.Scene {
     } else {
       const d = dealFourHands();
       hands = { bottom: d.hero, left: d.sanfang, top: d.ajie, right: d.laolin };
-      hands.bottom[Math.min(8, hands.bottom.length - 1)].selected = true;
       soundFX.playDealCascade(7);
     }
 
@@ -2045,14 +2058,22 @@ export class ShisanshuiScene extends Phaser.Scene {
     const midCards = this.tierSlots.mid.map((s) => s.card).filter(Boolean);
     const tailCards = this.tierSlots.tail.map((s) => s.card).filter(Boolean);
 
-    const counts = { head: [headCards, 3], mid: [midCards, 5], tail: [tailCards, 5] };
-    for (const [key, [arr, req]] of Object.entries(counts)) {
-      if (arr.length === req) {
-        const ev = evaluateTier(arr, this.gameMode);
+    const tiers = { head: headCards, mid: midCards, tail: tailCards };
+    const placed = headCards.length + midCards.length + tailCards.length;
+    const complete = placed === 13;
+    const check = complete ? validateArrangement(headCards, midCards, tailCards, this.gameMode) : null;
+    const completedEvals = check && { head: check.hEval, mid: check.mEval, tail: check.tEval };
+    for (const [key, cards] of Object.entries(tiers)) {
+      const required = this.tierSlots[key].length;
+      const progress = this.tierProgress[key];
+      if (cards.length === required) {
+        const ev = completedEvals?.[key] ?? evaluateTier(cards, this.gameMode);
         this.applyBadgeFrame(this.tierBadgeSprites[key], ev.badge);
         this.tierBadgeSprites[key].setVisible(true);
+        progress.setText(ev.name).setColor('#A2F0C0');
       } else {
         this.tierBadgeSprites[key].setVisible(false);
+        progress.setText(`${cards.length} / ${required}`).setColor('#D1DED9');
       }
     }
 
@@ -2062,11 +2083,19 @@ export class ShisanshuiScene extends Phaser.Scene {
       });
     });
 
-    // Unrestricted placement ("不限制倒水摆放"): never highlight red foul errors during arranging!
-    if (headCards.length === 3 && midCards.length === 5 && tailCards.length === 5) {
-      this.validationBanner.setFrame('stamp_ready').setVisible(true);
-    } else {
-      this.validationBanner.setVisible(false);
+    this.compareButton.setVisible(!this.isMultiplayer);
+    this.orderHint.setVisible(this.isMultiplayer);
+    this.guideHeaderTxt.setColor('#FFE4AC').setText(complete ? '已摆满 13 张' : `摆牌进度   ${placed} / 13`);
+    this.validationBanner.setFrame('stamp_ready').setVisible(complete && !this.detectedSpecial);
+    if (!this.isMultiplayer && check) {
+      this.practice?.remember(tiers);
+      if (check.valid) {
+        this.guideHeaderTxt.setText('三墩顺序正确').setColor('#A2F0C0');
+      } else {
+        const tooStrong = check.errorTiers[0] === 'head' ? '头墩强于中墩' : '中墩强于尾墩';
+        this.guideHeaderTxt.setText(`倒水 · ${tooStrong}`).setColor('#FFB59F');
+        this.validationBanner.setVisible(false);
+      }
     }
 
     // Live draft sync so server preserves placed cards and ONLY randomly fills unfilled slots on timeout!
@@ -2111,33 +2140,14 @@ export class ShisanshuiScene extends Phaser.Scene {
 
   autoArrangeCards(planIdx = 0) {
     soundFX.playDealCascade(4);
-    Object.values(this.tierSlots).forEach((slots) => {
-      slots.forEach((s) => {
-        s.placedSprite?.destroy();
-        s.placedSprite = null;
-        s.card = null;
-      });
-    });
-
     const plan = this.smartPlans[planIdx] || findBestArrangements(this.heroOriginal13, this.gameMode, this.activePosKeys?.length || 4)[0];
-    this.currentHandData = [];
-
-    const groups = [
-      { key: 'head', items: sortCardsDesc(plan.head), depth: 26 },
-      { key: 'mid', items: sortCardsDesc(plan.mid), depth: 27 },
-      { key: 'tail', items: sortCardsDesc(plan.tail), depth: 28 }
-    ];
-
-    groups.forEach((g) => {
-      g.items.forEach((card, i) => {
-        const slot = this.tierSlots[g.key][i];
-        slot.card = card;
-        this.bindPlacedSlotSprite(slot, g.key, i, card);
-      });
+    this.applyExplicitPlanToSlots({
+      head: sortCardsDesc(plan.head),
+      mid: sortCardsDesc(plan.mid),
+      tail: sortCardsDesc(plan.tail)
     });
-
-    this.guideHeaderTxt?.setText(`♠ ${plan.label || '智能理牌'}`);
-    this.renderPlayerHand([], false);
+    const caption = plan.strategy ? `${plan.strategy}   ${planIdx + 1} / ${this.smartPlans.length}` : '智能理牌';
+    this.guideHeaderTxt.setText(caption).setColor('#FFE4AC');
     this.seatWidgets.bottom.setMood('happy');
   }
 
@@ -2156,7 +2166,6 @@ export class ShisanshuiScene extends Phaser.Scene {
         }
       });
     });
-    this.guideHeaderTxt?.setText('♠ 十三水 · 排列提示');
     this.currentHandData = this.sortBySuit
       ? sortCardsBySuit(this.currentHandData)
       : sortCardsDesc(this.currentHandData);
@@ -2463,6 +2472,7 @@ export class ShisanshuiScene extends Phaser.Scene {
   }
 
   runShowdownSequence(settlement) {
+    this.endPractice();
     const stepMs = this.fastShowdown ? 340 : 740;
 
     this.time.delayedCall(80, () => {
@@ -2805,7 +2815,7 @@ export class ShisanshuiScene extends Phaser.Scene {
     roomPanel.strokeRoundedRect(rx, ry, rw, rh, 12);
 
     this.roomIdTxt = this.add
-      .text(rx + 18, ry + 15, '房间：553718', { fontFamily: '"PingFang SC", sans-serif', fontSize: '19px', color: '#EADCC6' })
+      .text(rx + 18, ry + 15, '单机练习', { fontFamily: '"PingFang SC", sans-serif', fontSize: '19px', color: '#EADCC6' })
       .setDepth(depth + 1);
     this.modeTxt = this.add
       .text(rx + 18, ry + 48, '玩法：十三水（经典）', { fontFamily: '"PingFang SC", sans-serif', fontSize: '19px', color: '#EADCC6' })
@@ -2823,31 +2833,40 @@ export class ShisanshuiScene extends Phaser.Scene {
 
     const copyZone = this.add.zone(rx + 220, ry + 22, 34, 30).setDepth(depth + 2).setInteractive({ useHandCursor: true });
     copyZone.on('pointerdown', () => {
+      if (!this.mpRoom) return;
       soundFX.playCardClick();
-      const code = this.mpRoom ? this.mpRoom.id : '553718';
+      const code = this.mpRoom.id;
       navigator.clipboard?.writeText(code).catch(() => {});
       this.showCenterToast(`已复制房间号：${code}`, '#9BF5B4');
     });
 
-    const copyGfx = this.add.graphics().setDepth(depth + 1);
-    copyGfx.lineStyle(1.5, 0xd8c39e, 0.85);
-    copyGfx.strokeRoundedRect(rx + 214, ry + 16, 14, 16, 2);
-    copyGfx.strokeRoundedRect(rx + 219, ry + 12, 14, 16, 2);
+    this.copyRoomIcon = this.add.graphics().setDepth(depth + 1);
+    this.copyRoomIcon.lineStyle(1.5, 0xd8c39e, 0.85);
+    this.copyRoomIcon.strokeRoundedRect(rx + 214, ry + 16, 14, 16, 2);
+    this.copyRoomIcon.strokeRoundedRect(rx + 219, ry + 12, 14, 16, 2);
 
-    // Compact "返回大厅" pill below room info when in multiplayer mode
-    this.leaveTableBtn = this.add.container(rx + 129, ry + 178).setDepth(depth + 1).setVisible(false);
+    this.leaveTableBtn = this.add.container(rx + 129, ry + 178).setDepth(depth + 1);
     const lvBg = this.add
       .image(0, 0, 'game_ui_atlas', 'btn_secondary_dark')
-      .setDisplaySize(256, 40)
+      .setDisplaySize(256, 50)
       .setInteractive({ useHandCursor: true });
-    const lvTxt = this.add
-      .text(0, 0, '🚪 离开雅间返回茶楼大厅', { fontFamily: '"PingFang SC", sans-serif', fontSize: '15px', color: '#F5DEC0' })
+    this.leaveTableLabel = this.add
+      .text(0, 0, '返回首页', { fontFamily: '"PingFang SC", sans-serif', fontSize: '21px', color: '#F5DEC0' })
       .setOrigin(0.5);
     lvBg.on('pointerdown', () => {
       soundFX.playCardClick();
-      wsClient.send('LEAVE_ROOM', {});
+      if (this.isMultiplayer) {
+        wsClient.send('LEAVE_ROOM', {});
+      } else if (this.phase === 'showdown') {
+        this.showCenterToast('正在比牌，结算后可返回首页');
+      } else {
+        this.endPractice();
+        this.deadlineTs = 0;
+        this.phase = 'waiting';
+        window.__AUTH_LOBBY_UI__?.showAuthScreen();
+      }
     });
-    this.leaveTableBtn.add([lvBg, lvTxt]);
+    this.leaveTableBtn.add([lvBg, this.leaveTableLabel]);
 
     // Real-time WebSocket Ping indicator in upper right
     this.netStatusTxt = this.add

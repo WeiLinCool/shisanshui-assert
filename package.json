@@ -15,6 +15,7 @@
     "build": "vite build",
     "start": "npm run build && node server/index.mjs",
     "verify": "node scripts/capture_and_compare.mjs",
+    "verify:solver": "node scripts/verify_solver.mjs",
     "verify:multiplayer": "node scripts/verify_multiplayer_e2e.mjs"
   },
   "dependencies": {
